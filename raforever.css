@@ -1,6 +1,6 @@
 /* RaForever 공용 워터마크: 모든 페이지 <head>에 <link rel="stylesheet" href="./raforever.css"> 한 줄로 적용 */
 body::after{
-  content:"RaForever";
+  content:"라포에버(RaForever)";
   position:fixed;
   right:calc(10px + env(safe-area-inset-right));
   bottom:calc(8px + env(safe-area-inset-bottom));
