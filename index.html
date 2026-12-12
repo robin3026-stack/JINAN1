@@ -350,6 +350,55 @@ function fmt(sec){if(!Number.isFinite(sec)||sec<0)return '0:00';return `${Math.f
 list.addEventListener('click',e=>{const button=e.target.closest('[data-idx]');if(button)choose(Number(button.dataset.idx));});toggle.addEventListener('click',togglePlayback);$('prev').addEventListener('click',previousTrack);$('next').addEventListener('click',nextTrack);
 audio.addEventListener('play',()=>{pending=false;sync()});audio.addEventListener('pause',()=>{pending=false;sync()});audio.addEventListener('waiting',()=>{if(current>=0){pending=true;status.textContent='음악을 불러오는 중';render();}});audio.addEventListener('playing',()=>{pending=false;sync()});audio.addEventListener('loadedmetadata',()=>{$('time-total').textContent=fmt(audio.duration)});audio.addEventListener('durationchange',()=>{$('time-total').textContent=fmt(audio.duration)});audio.addEventListener('timeupdate',()=>{$('time-now').textContent=fmt(audio.currentTime);if(Number.isFinite(audio.duration)&&audio.duration>0){const v=audio.currentTime/audio.duration*1000;seek.value=v;seek.style.setProperty('--progress',`${v/10}%`);}});audio.addEventListener('ended',nextTrack);audio.addEventListener('error',()=>{if(current>=0){pending=false;status.textContent='음원 연결을 확인해 주세요';syncControlsOnly();}});seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=Number(seek.value)/1000*audio.duration;seek.style.setProperty('--progress',`${Number(seek.value)/10}%`);}});
 updateCounts();render();
+(function coordinateJinanTabs(){
+  if (!('BroadcastChannel' in window)) return;
+  try {
+    const channel = new BroadcastChannel('nfc-album-viewer-v1:' + location.pathname.replace(/(?:index\.html)?$/, '') + ':jinan1');
+    const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+    const started = Date.now();
+    let probing = true, probeTimer, retryA, retryB, fallbackTimer, closed = false;
+    const cleanup = () => {
+      if (closed) return;
+      closed = true; probing = false;
+      clearTimeout(probeTimer); clearTimeout(retryA); clearTimeout(retryB); clearTimeout(fallbackTimer);
+      try { channel.close(); } catch {}
+    };
+    channel.onmessage = ({ data }) => {
+      if (closed || !data || data.id === id) return;
+      if (data.type === 'probe') {
+        channel.postMessage({ type: 'ack', id, started, target: data.id });
+        return;
+      }
+      if (data.type === 'supersede' && data.target === id) {
+        try { audio.pause(); } catch {}
+        cleanup();
+        window.close();
+        return;
+      }
+      if (probing && data.type === 'ack' && data.target === id &&
+        (data.started < started || (data.started === started && data.id < id))) {
+        probing = false;
+        clearTimeout(probeTimer); clearTimeout(retryA); clearTimeout(retryB);
+        const existingId = data.id;
+        window.close();
+        fallbackTimer = setTimeout(() => {
+          if (!window.closed && !closed) {
+            try { channel.postMessage({ type: 'supersede', id, target: existingId }); } catch {}
+          }
+        }, 250);
+      }
+    };
+    const sendProbe = () => {
+      if (probing && !closed) { try { channel.postMessage({ type: 'probe', id }); } catch {} }
+    };
+    sendProbe();
+    retryA = setTimeout(sendProbe, 350);
+    retryB = setTimeout(sendProbe, 900);
+    probeTimer = setTimeout(() => { probing = false; }, 1800);
+    window.addEventListener('pagehide', cleanup, { once: true });
+    window.addEventListener('pageshow', e => { if (e.persisted) coordinateJinanTabs(); }, { once: true });
+  } catch {}
+})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}
 </script>
 </body></html>
