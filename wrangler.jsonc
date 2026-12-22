@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jinan1",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-22",
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "jinan1-data"
+    }
+  ]
+}

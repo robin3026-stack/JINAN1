@@ -15,3 +15,9 @@
 - GitHub Pages 운영 주소: `https://robin3026-stack.github.io/JINAN1/`
 - Pages는 `main`의 저장소 루트에서 제공된다. 운영 배포가 요청되면 변경을 검증하고 `develop`의 내용을 `main`에 반영해 push한 뒤 Pages 반영을 확인한다.
 - 개발 변경은 `develop`에 push해 보존한다. `develop` push만으로 운영 배포를 요청한 것으로 간주하지 않는다.
+
+## Cloudflare Workers + R2 (cloudflare-r2 브랜치)
+- 전용 Worker: `jinan1` (`src/worker.js`, `wrangler.jsonc`)
+- 전용 R2 버킷: `jinan1-data` (정적 파일 및 음원 16곡 저장, `Memory-Album` 리소스와 분리)
+- Cloudflare 운영 주소: `https://jinan1.giyufe.workers.dev/`
+- 기존 NFC/GitHub Pages 주소(`https://robin3026-stack.github.io/JINAN1/`)에서 Cloudflare 주소로 자동 이동시키려면, 전환 시점에 `main`의 `index.html`을 `meta refresh` + `location.replace('https://jinan1.giyufe.workers.dev/')` 리다이렉트 페이지로 교체하면 된다.
